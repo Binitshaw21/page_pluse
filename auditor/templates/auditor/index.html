@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Page Pulse</title>
+    <style>
+        :root {
+            --primary: #8b5cf6;
+            --primary-glow: rgba(139, 92, 246, 0.6);
+            --secondary: #ec4899;
+            --secondary-glow: rgba(236, 72, 153, 0.6);
+            --cyan: #06b6d4;
+            --cyan-glow: rgba(6, 182, 212, 0.5);
+            --bg-dark: #0b0f19;
+            --card-bg: rgba(15, 23, 42, 0.65);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-glass: rgba(255, 255, 255, 0.12);
+        }
+
+        * { box-sizing: border-box; transition: all 0.25s ease; }
+
+        body {
+            font-family: 'Segoe UI', Roboto, -apple-system, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            margin: 0; padding: 0;
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex; flex-direction: column;
+            position: relative;
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes float-orb {
+            0% { transform: translate(0px, 0px) scale(1); }
+            33% { transform: translate(90px, -70px) scale(1.15); }
+            66% { transform: translate(-70px, 70px) scale(0.85); }
+            100% { transform: translate(0px, 0px) scale(1); }
+        }
+
+        @keyframes neon-pulse {
+            0%, 100% { box-shadow: 0 0 15px var(--primary-glow), 0 0 30px var(--secondary-glow); }
+            50% { box-shadow: 0 0 25px var(--cyan-glow), 0 0 45px var(--primary-glow); }
+        }
+
+        @keyframes live-pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.9); }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* --- BACKGROUND GLOW ORBS --- */
+        .bg-glow-container {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            overflow: hidden; z-index: -1; pointer-events: none;
+        }
+        .orb { position: absolute; border-radius: 50%; filter: blur(120px); opacity: 0.5; animation: float-orb 15s infinite ease-in-out alternate; }
+        .orb-1 { width: 450px; height: 450px; background: var(--primary); top: -5%; right: -5%; animation-duration: 17s; }
+        .orb-2 { width: 550px; height: 550px; background: var(--secondary); bottom: -10%; left: -10%; animation-duration: 21s; animation-delay: -4s; }
+        .orb-3 { width: 400px; height: 400px; background: var(--cyan); top: 40%; left: 50%; transform: translate(-50%, -50%); animation-duration: 24s; animation-delay: -8s; }
+
+        /* --- NAVBAR --- */
+        .navbar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 5%; background: rgba(11, 15, 25, 0.75);
+            backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-glass);
+            position: sticky; top: 0; z-index: 1000;
+        }
+        .logo { font-size: 1.5rem; font-weight: 800; color: #fff; text-decoration: none; text-shadow: 0 0 15px var(--primary-glow); }
+        .logo span { background: linear-gradient(135deg, #c084fc, #f472b6, #22d3ee); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        .nav-links { display: flex; gap: 20px; align-items: center; list-style: none; margin: 0; padding: 0; }
+        .nav-links a { text-decoration: none; color: var(--text-main); font-weight: 600; font-size: 0.95rem; cursor: pointer; }
+        .nav-links a:hover { color: #c084fc; text-shadow: 0 0 10px var(--primary-glow); }
+        .btn-logout { background: rgba(239, 68, 68, 0.15); color: #fca5a5 !important; border: 1px solid rgba(239, 68, 68, 0.4); padding: 8px 18px; border-radius: 50px; }
+        .btn-logout:hover { background: #ef4444; color: white !important; box-shadow: 0 0 15px rgba(239, 68, 68, 0.6); }
+        .hamburger { display: none; background: none; border: none; font-size: 1.8rem; color: #fff; cursor: pointer; }
+
+        /* --- MAIN DASHBOARD CONTAINER --- */
+        .container { max-width: 1000px; margin: 40px auto; padding: 0 20px; flex: 1; width: 100%; }
+        
+        /* --- SEARCH BOX --- */
+        .search-box {
+            display: flex; gap: 12px; background: rgba(15, 23, 42, 0.8);
+            padding: 14px; border-radius: 20px; border: 1px solid var(--border-glass);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); margin-bottom: 35px;
+            backdrop-filter: blur(16px);
+        }
+        .search-box:focus-within { border-color: var(--cyan); box-shadow: 0 0 25px var(--cyan-glow); }
+        input[type="text"] { flex: 1; background: transparent; border: none; padding: 12px 18px; font-size: 1.1rem; color: #fff; outline: none; }
+        input[type="text"]::placeholder { color: #64748b; }
+        .action-btn {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white; border: none; padding: 14px 32px; font-weight: 700;
+            border-radius: 14px; cursor: pointer; font-size: 1.05rem;
+            animation: neon-pulse 3s infinite;
+        }
+        .action-btn:hover { transform: scale(1.03); }
+
+        /* --- FLASHCARDS GRID --- */
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px; }
+        
+        .card {
+            background: var(--card-bg); backdrop-filter: blur(16px);
+            padding: 26px; border-radius: 20px; border: 1px solid var(--border-glass);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3); position: relative; overflow: hidden;
+        }
+        .card:hover { transform: translateY(-6px); border-color: var(--cyan); box-shadow: 0 0 25px var(--cyan-glow); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .card-label { font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 1px; }
+        .card-icon { font-size: 1.5rem; text-shadow: 0 0 10px rgba(255,255,255,0.3); }
+        .card-value { font-size: 1.9rem; font-weight: 800; color: #fff; word-break: break-word; }
+        .card-value.text-sm { font-size: 1.15rem; font-weight: 600; line-height: 1.5; color: #e2e8f0; }
+
+        /* Status Badges */
+        .badge-success { background: rgba(34, 197, 94, 0.2); color: #4ade80; padding: 6px 14px; border-radius: 30px; font-size: 0.9rem; border: 1px solid rgba(34, 197, 94, 0.4); box-shadow: 0 0 15px rgba(34, 197, 94, 0.3); display: inline-block; }
+        .badge-warn { background: rgba(249, 115, 22, 0.2); color: #fb923c; padding: 6px 14px; border-radius: 30px; font-size: 0.9rem; border: 1px solid rgba(249, 115, 22, 0.4); box-shadow: 0 0 15px rgba(249, 115, 22, 0.3); display: inline-block; }
+        .live-badge { background: rgba(6, 182, 212, 0.2); color: #22d3ee; padding: 6px 16px; border-radius: 30px; font-size: 0.85rem; font-weight: 700; border: 1px solid rgba(6, 182, 212, 0.5); display: flex; align-items: center; gap: 8px; width: fit-content; margin-bottom: 20px; box-shadow: 0 0 15px var(--cyan-glow); }
+        .live-dot { width: 8px; height: 8px; background-color: #22d3ee; border-radius: 50%; animation: live-pulse 1s infinite; }
+
+        /* --- REAL-TIME STREAM & TABLES --- */
+        .live-stream-container { margin-top: 40px; background: var(--card-bg); backdrop-filter: blur(16px); padding: 24px; border-radius: 20px; border: 1px solid var(--border-glass); }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; background: rgba(0,0,0,0.2); border-radius: 12px; overflow: hidden; }
+        th, td { padding: 16px; text-align: left; border-bottom: 1px solid var(--border-glass); }
+        th { background: rgba(255,255,255,0.05); color: #c084fc; font-weight: 700; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 1px; }
+        tr { animation: slideIn 0.4s ease-out; }
+        tr:hover { background: rgba(255,255,255,0.04); }
+
+        /* --- LOADER --- */
+        @keyframes pulse-text { 0%, 100% { opacity: 1; text-shadow: 0 0 20px var(--cyan-glow); } 50% { opacity: 0.4; text-shadow: none; } }
+        .loader { text-align: center; padding: 50px; font-size: 1.3rem; font-weight: 700; color: #22d3ee; animation: pulse-text 1.5s infinite; }
+
+        footer { text-align: center; padding: 40px 20px; font-size: 0.9rem; color: var(--text-muted); border-top: 1px solid var(--border-glass); margin-top: 80px; background: rgba(11, 15, 25, 0.9); }
+        footer a { color: #c084fc; text-decoration: none; font-weight: 600; text-shadow: 0 0 10px var(--primary-glow); }
+
+        @media (max-width: 768px) {
+            .hamburger { display: block; }
+            .nav-links { display: none; flex-direction: column; position: absolute; top: 60px; left: 0; width: 100%; background: var(--bg-dark); padding: 20px 0; border-bottom: 1px solid var(--border-glass); }
+            .nav-links.active { display: flex; }
+            .search-box { flex-direction: column; }
+            .action-btn { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ANIMATED GLOW BACKGROUND -->
+<div class="bg-glow-container">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+</div>
+
+<nav class="navbar">
+    <a href="{% url 'dashboard' %}" class="logo">⚡ Page<span>Pulse</span></a>
+    <button class="hamburger" onclick="toggleMenu()">☰</button>
+    <ul class="nav-links" id="navLinks">
+        <li><a onclick="showAuditor()">🚀 Live Auditor</a></li>
+        <li><a onclick="loadHistory()">🗄️ Cloud Ledger (Real-Time)</a></li>
+        <li><span style="color: #94a3b8;">User: <strong style="color: #f8fafc; text-shadow: 0 0 10px var(--cyan-glow);">{{ user.username }}</strong></span></li>
+        <li><a href="{% url 'logout' %}" class="btn-logout">Sign Out</a></li>
+    </ul>
+</nav>
+
+<div class="container">
+    <!-- AUDITOR SECTION -->
+    <div id="auditorSection">
+        <div style="text-align: center; margin-bottom: 35px;">
+            <h1 style="font-size: 2.8rem; margin: 0 0 10px 0; text-shadow: 0 0 20px rgba(255,255,255,0.2);">URL Inspection Console</h1>
+            <p style="color: var(--text-muted); font-size: 1.1rem; margin: 0;">Enter a target web link below to generate real-time glowing performance flashcards.</p>
+        </div>
+        
+        <div class="search-box">
+            <input type="text" id="urlInput" placeholder="https://www.example.com" autocomplete="off">
+            <button class="action-btn" id="auditBtn" onclick="auditPage()">⚡ Audit Page</button>
+        </div>
+
+        <div id="loaderContainer" style="display: none;" class="loader">
+            ⏳ Extracting DOM nodes, analyzing server latency, and compiling report...
+        </div>
+
+        <div id="resultsGrid" class="grid" style="display: none;"></div>
+
+        <!-- REAL-TIME ACTIVITY STREAM ON MAIN SCREEN -->
+        <div id="liveStreamWrapper" class="live-stream-container" style="display: none;">
+            <div class="live-badge"><div class="live-dot"></div> Live Activity Stream (Instant Sync)</div>
+            <h3 style="margin: 0 0 10px 0; color: #fff;">Recent Inspections</h3>
+            <div id="liveStreamTable"></div>
+        </div>
+    </div>
+
+    <!-- HISTORY SECTION -->
+    <div id="historySection" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
+            <div>
+                <h1 style="margin: 0 0 5px 0; text-shadow: 0 0 20px rgba(255,255,255,0.2);">Cloud Audit Ledger</h1>
+                <p style="color: var(--text-muted); margin: 0;">Your historical inspection logs.</p>
+            </div>
+            <div class="live-badge" style="margin: 0;"><div class="live-dot" style="background-color: #4ade80;"></div> Real-Time Sync: ACTIVE</div>
+        </div>
+        <div id="historyTableContainer"></div>
+    </div>
+</div>
+
+<!-- MANDATORY LIVE BUILD REQUIREMENT -->
+<footer>
+    Built for Digital Heroes Training Task, <a href="https://digitalheroes.com" target="_blank">digitalheroes.com</a>
+</footer>
+
+<script>
+    let historyPollInterval = null;
+
+    function toggleMenu() { document.getElementById('navLinks').classList.toggle('active'); }
+
+    function showAuditor() {
+        document.getElementById('auditorSection').style.display = 'block';
+        document.getElementById('historySection').style.display = 'none';
+        if(window.innerWidth <= 768) toggleMenu();
+        // Stop background polling when leaving history tab
+        if(historyPollInterval) clearInterval(historyPollInterval);
+    }
+
+    // Load History with Real-Time Auto-Polling
+    async function loadHistory() {
+        document.getElementById('auditorSection').style.display = 'none';
+        document.getElementById('historySection').style.display = 'block';
+        if(window.innerWidth <= 768) toggleMenu();
+        
+        const container = document.getElementById('historyTableContainer');
+        container.innerHTML = "<div class='loader'>Loading cloud ledger...</div>";
+
+        // Fetch immediately, then set up background live interval every 4 seconds!
+        await fetchHistoryData(container);
+        
+        if(historyPollInterval) clearInterval(historyPollInterval);
+        historyPollInterval = setInterval(() => {
+            fetchHistoryData(container, true); // Silent background update
+        }, 4000);
+    }
+
+    async function fetchHistoryData(container, isSilent = false) {
+        try {
+            const response = await fetch('/api/history');
+            const data = await response.json();
+
+            if (data.history.length === 0) {
+                if(!isSilent) container.innerHTML = "<p style='color: var(--text-muted); text-align: center; padding: 40px;'>No audits logged yet. Run your first inspection!</p>";
+                return;
+            }
+
+            let tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Target URL & Title</th>
+                            <th>Status</th>
+                            <th>Latency</th>
+                            <th>Word Count</th>
+                            <th>Date Logged</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            data.history.forEach(item => {
+                const date = new Date(item.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+                tableHTML += `
+                    <tr>
+                        <td>
+                            <strong style="color: #fff;">${item.url}</strong><br>
+                            <small style="color: #94a3b8;">${item.title || 'No Title'}</small>
+                        </td>
+                        <td><span class="badge-success">${item.http_status} OK</span></td>
+                        <td style="color: #f472b6; font-weight: 700; text-shadow: 0 0 10px rgba(244, 114, 182, 0.4);">${item.response_time_seconds}s</td>
+                        <td style="color: #22d3ee; font-weight: 600;">${item.word_count.toLocaleString()}</td>
+                        <td style="color: #94a3b8;">Today, ${date}</td>
+                    </tr>
+                `;
+            });
+
+            tableHTML += "</tbody></table>";
+            container.innerHTML = tableHTML;
+        } catch (err) {
+            if(!isSilent) container.innerHTML = "<p style='color: #ef4444; text-align: center;'>Failed to fetch audit history.</p>";
+        }
+    }
+
+    // Execute URL Audit
+    async function auditPage() {
+        const urlInput = document.getElementById('urlInput');
+        const grid = document.getElementById('resultsGrid');
+        const loader = document.getElementById('loaderContainer');
+        const auditBtn = document.getElementById('auditBtn');
+        const liveStreamWrapper = document.getElementById('liveStreamWrapper');
+        
+        const url = urlInput.value.trim();
+        if (!url) return;
+
+        grid.style.display = 'none';
+        loader.style.display = 'block';
+        auditBtn.disabled = true;
+        auditBtn.style.opacity = '0.6';
+
+        try {
+            const response = await fetch(`/api/audit?url=${encodeURIComponent(url)}`);
+            const data = await response.json();
+
+            loader.style.display = 'none';
+            auditBtn.disabled = false;
+            auditBtn.style.opacity = '1';
+            grid.style.display = 'grid';
+
+            if (data.error) {
+                grid.innerHTML = `
+                    <div class="card" style="grid-column: 1 / -1; border-color: #ef4444; background: rgba(239, 68, 68, 0.15); box-shadow: 0 0 25px rgba(239, 68, 68, 0.3);">
+                        <div class="card-header"><span class="card-label" style="color: #ef4444;">Audit Error Triggered</span><span class="card-icon">⚠️</span></div>
+                        <div class="card-value text-sm" style="color: #fca5a5;">${data.error}</div>
+                    </div>`;
+                return;
+            }
+
+            // Render Metric Flashcards
+            grid.innerHTML = `
+                <div class="card"><div class="card-header"><span class="card-label">HTTP Status</span><span class="card-icon">🌐</span></div><div class="card-value"><span class="badge-success">${data.http_status} OK</span></div></div>
+                <div class="card"><div class="card-header"><span class="card-label">Server Latency</span><span class="card-icon">⚡</span></div><div class="card-value" style="color: #f472b6; text-shadow: 0 0 15px rgba(244, 114, 182, 0.5);">${data.response_time_seconds}s</div></div>
+                <div class="card"><div class="card-header"><span class="card-label">Total Word Count</span><span class="card-icon">📝</span></div><div class="card-value" style="color: #22d3ee; text-shadow: 0 0 15px rgba(34, 211, 238, 0.5);">${data.approximate_word_count.toLocaleString()}</div></div>
+                <div class="card"><div class="card-header"><span class="card-label">H1 Header Density</span><span class="card-icon">🏷️</span></div><div class="card-value" style="color: #c084fc; text-shadow: 0 0 15px rgba(192, 132, 252, 0.5);">${data.h1_count}</div></div>
+                <div class="card"><div class="card-header"><span class="card-label">Missing Image Alt Tags</span><span class="card-icon">🖼️</span></div><div class="card-value">${data.images_missing_alt > 0 ? `<span class="badge-warn">${data.images_missing_alt} Missing</span>` : `<span class="badge-success">0 Missing</span>`}</div></div>
+                <div class="card" style="grid-column: 1 / -1;"><div class="card-header"><span class="card-label">Extracted Page Title</span><span class="card-icon">👑</span></div><div class="card-value text-sm" style="font-size: 1.5rem; color: #fff; text-shadow: 0 0 10px rgba(255,255,255,0.3);">${data.title || 'No Title Found in DOM'}</div></div>
+                <div class="card" style="grid-column: 1 / -1;"><div class="card-header"><span class="card-label">SEO Meta Description</span><span class="card-icon">🔍</span></div><div class="card-value text-sm">${data.meta_description || 'No meta description tag provided by this webpage.'}</div></div>
+            `;
+
+            // INSTANT REAL-TIME ACTIVITY STREAM UPDATE!
+            liveStreamWrapper.style.display = 'block';
+            updateLiveActivityStream();
+
+        } catch (e) {
+            loader.style.display = 'none';
+            auditBtn.disabled = false;
+            auditBtn.style.opacity = '1';
+            grid.style.display = 'grid';
+            grid.innerHTML = `<div class="card" style="grid-column: 1 / -1; color: #ef4444;">Network connection failed. Check console.</div>`;
+        }
+    }
+
+    // Pulls the latest 3 audits instantly without leaving the main console!
+    async function updateLiveActivityStream() {
+        try {
+            const response = await fetch('/api/history');
+            const data = await response.json();
+            const streamTable = document.getElementById('liveStreamTable');
+            
+            const recentThree = data.history.slice(0, 3);
+            let html = `<table><thead><tr><th>Target URL</th><th>Latency</th><th>Time Logged</th></tr></thead><tbody>`;
+            
+            recentThree.forEach(item => {
+                const time = new Date(item.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+                html += `
+                    <tr>
+                        <td><strong style="color:#fff;">${item.url}</strong><br><small style="color:#94a3b8;">${item.title || ''}</small></td>
+                        <td style="color: #f472b6; font-weight: bold;">${item.response_time_seconds}s</td>
+                        <td style="color: #22d3ee;">${time}</td>
+                    </tr>
+                `;
+            });
+            html += `</tbody></table>`;
+            streamTable.innerHTML = html;
+        } catch(e) {}
+    }
+
+    document.getElementById("urlInput").addEventListener("keypress", function(event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            auditPage();
+        }
+    });
+</script>
+</body>
+</html>
